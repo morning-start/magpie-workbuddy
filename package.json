@@ -1,0 +1,14 @@
+{
+  "name": "@morning-start/workbuddy",
+  "version": "0.1.0",
+  "description": "WorkBuddy 订阅供应商：API key 登录，实时模型列表与额度展示。出现在 magpie 供应商页。",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": ["index.mjs", "README.md"],
+  "keywords": ["magpie", "opencode", "opencode-plugin", "workbuddy"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/OWNER/REPO.git", "directory": "packages/workbuddy" },
+  "magpie": {
+    "maxConcurrency": 4
+  }
+}

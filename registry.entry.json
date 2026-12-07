@@ -1,0 +1,13 @@
+{
+  "name": "workbuddy",
+  "package": "@morning-start/workbuddy",
+  "kind": "provider",
+  "providers": ["workbuddy"],
+  "icon": "workbuddy",
+  "title": "WorkBuddy",
+  "titleZh": "WorkBuddy 工作助手",
+  "summary": "WorkBuddy 订阅供应商：API key 登录，实时模型列表与额度展示。出现在 magpie 供应商页。",
+  "summaryZh": "WorkBuddy 订阅供应商，API key 登录，实时模型与额度。",
+  "tags": ["magpie", "opencode", "provider", "workbuddy"],
+  "license": "MIT"
+}

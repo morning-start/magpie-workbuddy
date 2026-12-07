@@ -1,0 +1,39 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+*.tsbuildinfo
+
+# npm pack / publish artefacts
+*.tgz
+.magpie-pack/
+
+# local secrets — never commit a real API key
+.env
+.env.*
+!.env.example
+plugin-auth.json
+secrets/
+
+# logs & temp
+*.log
+npm-debug.log*
+bun-debug.log*
+.cache/
+tmp/
+.tmp/
+
+# editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# magpie sandbox state (magpie_sandbox creates these next to the package)
+.sandbox/
+*.sandbox/
