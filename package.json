@@ -1,14 +1,26 @@
 {
-  "name": "@morning-start/workbuddy",
-  "version": "0.1.0",
-  "description": "WorkBuddy 订阅供应商：API key 登录，实时模型列表与额度展示。出现在 magpie 供应商页。",
+  "name": "@magpie-community/opencode-workbuddy-auth",
+  "version": "0.2.58",
+  "description": "OpenCode provider plugins for WorkBuddy's plans: WorkBuddy (CodeBuddy, copilot.tencent.com) and WorkBuddy AI (www.workbuddy.ai)",
   "type": "module",
-  "main": "./index.mjs",
-  "files": ["index.mjs", "README.md"],
-  "keywords": ["magpie", "opencode", "opencode-plugin", "workbuddy"],
+  "main": "./opencode.mjs",
+  "exports": { ".": "./opencode2.mjs" },
+  "files": [
+    "index.mjs",
+    "opencode.mjs",
+    "opencode2.mjs",
+    "README.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "workbuddy",
+    "codebuddy"
+  ],
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/OWNER/REPO.git", "directory": "packages/workbuddy" },
-  "magpie": {
-    "maxConcurrency": 4
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/magpie-community/plugins.git",
+    "directory": "packages/workbuddy"
   }
 }
