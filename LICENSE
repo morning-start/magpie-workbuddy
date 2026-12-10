@@ -1,6 +1,11 @@
 MIT License
 
-Copyright (c) 2026 the WorkBuddy plugin authors (magpie-community/plugins)
+Copyright (c) 2026 the WorkBuddy plugin authors (magpie-community/plugins),
+and the contributors of morning-start/magpie-workbuddy, which this code
+started from and is maintained in.
+
+See docs/UPSTREAM.md for where the code came from and what this repository
+changed.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

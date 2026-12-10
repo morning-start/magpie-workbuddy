@@ -11,10 +11,12 @@ WorkBuddy's builds, one provider each.
 | Runtime | magpie's Bun plugin host; the same files are an OpenCode 1.x and 2.x plugin |
 | Hooks | `config`, `auth` (`methods`, `loader`, `usage`, `refresh`, `checkin`), `provider.models`, `chat.headers` |
 
-This repository is a maintained copy of the community package
+This repository started as the community package
 [`@magpie-community/opencode-workbuddy-auth`](https://github.com/magpie-community/plugins/tree/main/packages/workbuddy)
-0.2.58, with only the packaging brought up to magpie's plugin standard: see
-[docs/UPSTREAM.md](docs/UPSTREAM.md) for what differs.
+0.2.58 and is maintained here on its own version line. Upstream stays the
+reference later fixes come from; [docs/UPSTREAM.md](docs/UPSTREAM.md) says
+where this stands against it, and `node scripts/upstream.mjs` says what
+upstream has that this has not.
 
 ## What it signs in to
 
@@ -846,6 +848,8 @@ opencode2.mjs        the OpenCode 2.x face (exports["."])
 tests/               46 *.test.mjs files and testdata/
 docs/                REFUSED.md, UPSTREAM.md
 registry.json        the entry magpie's Plugins page reads
+upstream.json        the base commit and the upstream commits not yet ported
+scripts/             upstream.mjs: what upstream has that this has not
 ```
 
 ```sh
@@ -863,5 +867,6 @@ magpie's Plugins page reads.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The plugin's code is the community package's, by
-its authors; see [docs/UPSTREAM.md](docs/UPSTREAM.md).
+MIT — see [LICENSE](LICENSE). The plugin's code began as the community
+package's, by its authors; this repository maintains it since, and
+[docs/UPSTREAM.md](docs/UPSTREAM.md) says what came from where.
