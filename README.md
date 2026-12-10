@@ -1,7 +1,22 @@
-# @magpie-community/opencode-workbuddy-auth
+# WorkBuddy
 
-Signs in to the plans of WorkBuddy, Tencent's desktop agent from CodeBuddy.
-It has one provider for each of WorkBuddy's two builds:
+A [magpie](https://usemagpie.ai) provider plugin for **WorkBuddy**, Tencent's
+desktop agent from CodeBuddy. It signs in to the plans of both of
+WorkBuddy's builds, one provider each.
+
+| | |
+|---|---|
+| Package | `@morning-start/opencode-workbuddy-auth` |
+| Providers | `workbuddy`, `workbuddy-ai` |
+| Runtime | magpie's Bun plugin host; the same files are an OpenCode 1.x and 2.x plugin |
+| Hooks | `config`, `auth` (`methods`, `loader`, `usage`, `refresh`, `checkin`), `provider.models`, `chat.headers` |
+
+This repository is a maintained copy of the community package
+[`@magpie-community/opencode-workbuddy-auth`](https://github.com/magpie-community/plugins/tree/main/packages/workbuddy)
+0.2.58, with only the packaging brought up to magpie's plugin standard: see
+[UPSTREAM.md](UPSTREAM.md) for what differs.
+
+## What it signs in to
 
 | Provider id | Build | API |
 |---|---|---|
@@ -9,9 +24,10 @@ It has one provider for each of WorkBuddy's two builds:
 | `workbuddy-ai` | WorkBuddy AI, the international build | `https://www.workbuddy.ai/v2` |
 
 The package exports `WorkBuddyAuthPlugin` (`workbuddy`) and
-`WorkBuddyAIAuthPlugin` (`workbuddy-ai`).
+`WorkBuddyAIAuthPlugin` (`workbuddy-ai`). `opencode.mjs` is the OpenCode 1.x
+face magpie loads; `opencode2.mjs` is the OpenCode 2.x one.
 
-## Signing in
+## How to sign in
 
 - **Account (browser).** Opens Tencent's sign-in page for the build, the
   one WorkBuddy's desktop app opens. The plugin then asks WorkBuddy for the
@@ -793,3 +809,43 @@ one it gives a failed answer (#149).
 An `inactive` answer is kept for the whole Beijing day: the plugin host
 gives it no recheck, and a manual refresh reads the kept one (tracked in
 [yetone/magpie#2696](https://github.com/yetone/magpie/issues/2696)).
+
+## Use
+
+```sh
+magpie plugin add ./magpie-workbuddy      # a folder is loaded where it is
+magpie plugin login workbuddy             # or: magpie plugin login workbuddy-ai
+magpie provider test workbuddy
+magpie providers                          # the provider, its models, the signed-in accounts
+magpie statusline workbuddy               # each account's windows, one line
+```
+
+From npm: `magpie plugin add @morning-start/opencode-workbuddy-auth`, or
+`magpie plugin add github:morning-start/magpie-workbuddy` without npm. In the
+app: **Plugins → Add a plugin**, give it the folder or the package name, then
+sign in on the provider's row.
+
+## Develop
+
+No build step, no runtime dependency: the files that ship are the source.
+`index.mjs` is the plugin, `opencode.mjs` is its OpenCode 1.x face and
+`opencode2.mjs` its OpenCode 2.x one. The tests sit at the package root, as
+upstream keeps them, so a diff against upstream stays meaningful.
+
+```sh
+HOME=$(mktemp -d) bun test        # usage.test.mjs refuses to run against a real HOME
+```
+
+On Windows, set both `HOME` and `USERPROFILE` to a temporary directory before
+`bun test`. The suite is the upstream one: 496 tests across 45 files, with
+`fetch` faked and no network. `testdata/` holds its fixtures.
+
+The package is laid out as magpie's plugin standard asks: `files` ships only
+what loads, `keywords` make the Plugins search find it, `magpie.name` /
+`magpie.summary` describe the card, and `registry.json` carries the entry
+magpie's Plugins page reads.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The plugin's code is the community package's, by
+its authors; see [UPSTREAM.md](UPSTREAM.md).
