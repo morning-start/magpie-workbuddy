@@ -25,11 +25,19 @@
 // separate file that re-exports the two plugins and nothing else.
 //
 // what is still byte-for-byte upstream
-//   src/index.mjs, opencode2.mjs, tests/testdata/*, every test file's body
-//   apart from its one import line, and docs/REFUSED.md apart from the two
+//   opencode2.mjs, tests/testdata/*, every upstream test file's body apart
+//   from its one import line, and docs/REFUSED.md apart from the two
 //   `../index.mjs` paths above.
 //
 // what this repository changed, and why
+//   src/index.mjs  one patch: when a refresh token ends. A time written as a
+//                  duration × 1000, or in seconds, used to be stored and read
+//                  as ms, so a sign-in whose file said 1970 was never renewed
+//                  (refreshable() said ended, and the 401 retry path said so
+//                  too). epochMs() reads such a value with its unit or
+//                  refuses it, refreshEndOf() lets the token's own claims
+//                  settle what the file got wrong, and the import path uses
+//                  both (refreshEndIn). tests/expires.test.mjs holds it.
 //   package.json   name -> @morning-start/magpie-workbuddy (published from
 //                  here, not under the community scope; the data directory
 //                  keeps its upstream name, see README); repository ->
@@ -63,7 +71,7 @@
 //   git -C /tmp/plugins checkout b9792be6201d73022b6aa93d8a5c230f4ac936a4
 //
 //   up=/tmp/plugins/packages/workbuddy
-//   diff -u $up/index.mjs src/index.mjs            # no output: identical
+//   diff -u $up/index.mjs src/index.mjs            # only the expiry patch
 //   diff -u $up/opencode2.mjs opencode2.mjs        # no output: identical
 //   diff -u $up/REFUSED.md docs/REFUSED.md         # only the two ../src paths
 //   diff -r $up/testdata tests/testdata            # no output: identical
@@ -85,6 +93,6 @@
 //   $h = Join-Path $env:TEMP "wb-home"; New-Item -ItemType Directory -Force $h
 //   $env:HOME = $h; $env:USERPROFILE = $h; bun test
 //
-// Result for this copy: 496 pass, 0 fail, 10113 expect() calls across 45 test
-// files (bun 1.4.5), and unchanged after the packaging and layout changes
+// Result for this copy: 507 pass, 0 fail, once the 11 tests of this repository's
+// own tests/expires.test.mjs are counted in: 46 files (bun 1.4.5). Unchanged
 // above.

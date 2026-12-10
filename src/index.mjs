@@ -27,6 +27,14 @@ const AGED_MS = 86400 * 1000 // and a long-lived sign-in whose access token is t
 const AHEAD_RETRY_MS = 60 * 1000 // a failed ahead renewal waits this, doubled for each failure in a row
 const AHEAD_RETRY_MOST = 30 * 60 * 1000
 const KEEP_RENEWED_MS = 60 * 1000 // how long a refresh's result answers for the old refresh token
+// A time written as an absolute value is ms since 1970: below EPOCH_FLOOR it
+// can be nothing but seconds (2001-09-09), and no token of WorkBuddy's ends
+// beyond EPOCH_SLACK from now. A sign-in file, a tool or an older importer
+// that writes a duration × 1000, or seconds where ms belong, lands outside
+// both, and is refused rather than stored as 1970-03-01 (the value the fix
+// script in scripts/ repaired).
+const EPOCH_FLOOR = 1e12
+const EPOCH_SLACK = 20 * 365 * 86400 * 1000
 // the waits, one after another, for a save another process of magpie's may
 // be making when WorkBuddy turned a refresh token away as spent: the two
 // spent it at once, and the one WorkBuddy answered saves what it got a
@@ -295,9 +303,13 @@ function merge(a, got) {
   if (got.refreshToken) out.refresh = got.refreshToken
   if (got.domain) out.domain = got.domain
   if (got.tokenType) out.tokenType = got.tokenType
-  if (got.expiresAt > 0) out.expires = got.expiresAt
+  // an end the answer names as an absolute is read with epochMs: one in
+  // seconds, or a duration × 1000, is not stored as 1970 (see endOf)
+  const expiresAt = epochMs(got.expiresAt, now)
+  if (expiresAt > 0) out.expires = expiresAt
   else if (got.expiresIn > 0) out.expires = now + got.expiresIn * 1000
-  if (got.refreshExpiresAt > 0) out.refreshExpiresAt = got.refreshExpiresAt
+  const refreshExpiresAt = epochMs(got.refreshExpiresAt, now)
+  if (refreshExpiresAt > 0) out.refreshExpiresAt = refreshExpiresAt
   else if (got.refreshExpiresIn > 0) out.refreshExpiresAt = now + got.refreshExpiresIn * 1000
   else if (got.refreshToken) {
     // a new refresh token whose end the answer doesn't say ends when its
@@ -378,8 +390,45 @@ function aheadWaiting(key) {
   return !!h && h.until > Date.now()
 }
 
+// epochMs is a time an absolute value names, in ms: the value itself when it
+// is a ms epoch, × 1000 when it can only be seconds (a file or a tool that
+// writes seconds where ms belong), and 0 when neither is true — a duration
+// written as if it were an epoch (60 days × 1000 reads as 1970-03-01), or a
+// unit no clock agrees with. The caller falls back to the token's own claims.
+function epochMs(value, now = Date.now()) {
+  const n = Number(value)
+  if (!Number.isFinite(n) || n <= 0) return 0
+  const real = (ms) => ms >= EPOCH_FLOOR && ms <= now + EPOCH_SLACK
+  if (real(n)) return Math.round(n)
+  if (real(n * 1000)) return Math.round(n * 1000)
+  return 0
+}
+
+// endOf is when a's refresh token ends, which decides whether it can still be
+// renewed: the stored end, unless the token's own claims contradict it — one
+// that says ended while the token itself has not (the 1970 a duration × 1000
+// writes) and one that outlives its token are not its end. With no stored
+// end, the claims are the answer; with no claims, the stored end is.
+const REFRESH_WINDOW_MOST = 365 * 86400 * 1000
+function refreshEndOf(a, now = Date.now()) {
+  const raw = Number(a?.refreshExpiresAt) > 0 ? Number(a.refreshExpiresAt) : 0
+  // below EPOCH_FLOOR no ms epoch is real, so a stored value there is a
+  // duration or seconds rather than an end: unknown, not 1970, and with an
+  // opaque refresh token (nothing to ask) that leaves the account renewable
+  const stored = raw >= EPOCH_FLOOR ? raw : 0
+  const claim = Number(claimsOf(a?.refresh)?.exp) * 1000
+  if (!(claim > 0)) return stored
+  if (!stored) return claim
+  if (stored <= now && claim > now) return claim
+  if (stored - claim > REFRESH_WINDOW_MOST) return claim
+  if (claim <= now && stored > now) return claim
+  return stored
+}
+
 function refreshable(a) {
-  return !!a.refresh && !(a.refreshExpiresAt && Date.now() >= a.refreshExpiresAt)
+  if (!a.refresh) return false
+  const end = refreshEndOf(a)
+  return !(end > 0 && Date.now() >= end)
 }
 
 // renew spends a's refresh token, once: those who come while it runs, or
@@ -2954,8 +3003,8 @@ function readDesktop(site) {
     return {
       access: t.accessToken,
       refresh: typeof t.refreshToken === "string" ? t.refreshToken : "",
-      expires: t.expiresAt > 0 ? t.expiresAt : t.expiresIn > 0 ? now + t.expiresIn * 1000 : 0,
-      refreshExpiresAt: t.refreshExpiresAt > 0 ? t.refreshExpiresAt : t.refreshExpiresIn > 0 ? now + t.refreshExpiresIn * 1000 : 0,
+      expires: atMs(t.expiresAt, t.expiresIn, now),
+      refreshExpiresAt: atMs(t.refreshExpiresAt, t.refreshExpiresIn, now),
       domain: typeof t.domain === "string" ? t.domain : "",
       tokenType: typeof t.tokenType === "string" ? t.tokenType : "",
       uid: acct.uid,
@@ -3023,7 +3072,13 @@ const sealed = (v) => !!(v && typeof v === "object" && v.$wbEncrypted)
 // plain is an account a file names with only its plain words: WorkBuddy 5.6
 // and later seal the nickname too ({ $wbEncrypted }), which isn't a name
 const plain = (who) => who && { ...who, nickname: str(who.nickname), phoneNumber: str(who.phoneNumber), uid: str(who.uid) }
-const atMs = (at, inSec, now) => (Number(at) > 0 ? Number(at) : Number(inSec) > 0 ? now + Number(inSec) * 1000 : 0)
+const atMs = (at, inSec, now) => epochMs(at, now) || (Number(inSec) > 0 ? now + Number(inSec) * 1000 : 0)
+
+// refreshEndIn is the end a sign-in file names for its refresh token, read
+// the way the store reads one: a duration or seconds in that field is not
+// taken as 1970, and the token's own claims settle what the file got wrong.
+const refreshEndIn = (at, inSec, token, now) =>
+  refreshEndOf({ refresh: token, refreshExpiresAt: atMs(at, inSec, now) }, now)
 
 // signInsIn are the sign-ins a file's text holds, as found: WorkBuddy
 // desktop's .info ({ auth, account }), a plugin's or OpenCode's auth.json
@@ -3054,7 +3109,7 @@ function signInsIn(text) {
       return out.push({
         a: {
           access: str(t.accessToken), refresh: str(t.refreshToken),
-          expires: atMs(t.expiresAt, t.expiresIn, now), refreshExpiresAt: atMs(t.refreshExpiresAt, t.refreshExpiresIn, now),
+          expires: atMs(t.expiresAt, t.expiresIn, now), refreshExpiresAt: refreshEndIn(t.refreshExpiresAt, t.refreshExpiresIn, str(t.refreshToken), now),
           domain: str(t.domain), tokenType: str(t.tokenType),
           ...(str(acct?.enterpriseId) ? { enterpriseId: str(acct.enterpriseId) } : {}),
         },
@@ -3070,7 +3125,7 @@ function signInsIn(text) {
         a: {
           access: str(access), refresh: str(refresh),
           expires: atMs(o.expires ?? o.expiresAt, o.expiresIn ?? o.expires_in, now),
-          refreshExpiresAt: atMs(o.refreshExpiresAt, o.refreshExpiresIn ?? o.refresh_expires_in, now),
+          refreshExpiresAt: refreshEndIn(o.refreshExpiresAt, o.refreshExpiresIn ?? o.refresh_expires_in, str(refresh), now),
           domain: str(o.domain), tokenType: str(o.tokenType ?? o.token_type),
           ...(str(o.enterpriseId) ? { enterpriseId: str(o.enterpriseId) } : {}),
         },
@@ -6696,4 +6751,4 @@ export const WorkBuddyAuthPlugin = makePlugin(SITES.workbuddy)
 export const WorkBuddyAIAuthPlugin = makePlugin(SITES["workbuddy-ai"])
 
 // for tests
-export const _internal = { sameAccount, settleMs: SETTLE_MS, SIGN_IN, unsavedSignIns, SPEAKER, LISTENER, speechRoute, speechHeaders, spokenParts, speechAsk, spokenPcm, resampled, wavOf, speechAnswer, hearAsk, heardAnswer, speechModels, speechConfig, callText, replyFacts, reportEvents, stepOf, reporting, machineOf, endpointOf, moved, at, signInsIn, importSignIns, importFrom, otherSite, withGrowth, inputLengthOf, HIDE_DSH, hideDsh, dshHidden, planCodes, listedExtra, idFor, OFF_TAKEN, replyAfterToolsOn, withDefaultEffort, SMALL_BUDGET, defaultEffortOf, gzipped, FREE_ONLY, PRICE_TTL, keyAccount, remoteConfig, cycleOf, typeUnions, systemAsUser, systemKey, DEFAULT_SYSTEM, EDGE_READS, fitShape, replyAfterTools, AFTER_TOOLS_REFUSED, enterpriseUsageOf, accountName, notDesktop, textOnly, runsOutOf, outlastsOf, packagesOf, endOf, enterpriseHeaders, enterpriseOf, liveModels, browserSignIn, withSystem, asReasoning, normalizeToolChoice, fitTools, fitted, renamed, unsaid, coalesced, FILTER_SAYS, unflagged, usageOf, desktopHeld, explained, saidOf, requestIdOf, SAID_MAX, messagesHint, mergeExtraFields, extraTap, extraKept, extraFieldsOn, extraScope, extraConversation, keepExtra, withoutExtraFields, REFUSED_HINT, RESTRICTED_HINT, EXHAUSTED_HINT, REFUSED_DOC, commaPaused, commaPausedOn, opened, freeCredits, creditsOf, priceOf, fresh, ahead, lifeOf, ageOf, merge, renewedTokens, AHEAD_MS, AGED_MS, aheadHeld, SITES, renewing, renewed, SESSION, attend, scopeOf, turnKey, conversationKey, signatureOf, isMessages, withoutUnsigned, withoutSignedThinking, prepared, answeredBefore, nativeOf, modelOf, configModels, freeWindowOf, aiWindowApplies, tokensShort, freeWindowRows, freeWindowLedger, freeWindowRouting, routingRefusalRows, readRoutingRefusals, readLedgerTail, ledgerBack, freeWindowIndex, ledgerHeld, ledgerReads, LEDGER_PRUNE, pinned, pinning, rowTime, rowAccount, ofAccount, windowOffset, windowReset, CN_WINDOWS, CN_FLASH_CAP, CN_ESTIMATE, cnWindows, routedWindowOf, cnEstimateOption, FREE_WINDOW_AI, FREE_WINDOW_SPAN, FREE_WINDOW_GAP, FREE_WINDOW_LEAD, checkinOf, API_MESSAGES: NPM_MESSAGES, API_CHAT: NPM, routingReads, routingParsed, restIdentity, routingLines, ROUTING_LINE_MAX }
+export const _internal = { sameAccount, settleMs: SETTLE_MS, SIGN_IN, unsavedSignIns, SPEAKER, LISTENER, speechRoute, speechHeaders, spokenParts, speechAsk, spokenPcm, resampled, wavOf, speechAnswer, hearAsk, heardAnswer, speechModels, speechConfig, callText, replyFacts, reportEvents, stepOf, reporting, machineOf, endpointOf, moved, at, signInsIn, importSignIns, importFrom, otherSite, withGrowth, inputLengthOf, HIDE_DSH, hideDsh, dshHidden, planCodes, listedExtra, idFor, OFF_TAKEN, replyAfterToolsOn, withDefaultEffort, SMALL_BUDGET, defaultEffortOf, gzipped, FREE_ONLY, PRICE_TTL, keyAccount, remoteConfig, cycleOf, typeUnions, systemAsUser, systemKey, DEFAULT_SYSTEM, EDGE_READS, fitShape, replyAfterTools, AFTER_TOOLS_REFUSED, enterpriseUsageOf, accountName, notDesktop, textOnly, runsOutOf, outlastsOf, packagesOf, endOf, enterpriseHeaders, enterpriseOf, liveModels, browserSignIn, withSystem, asReasoning, normalizeToolChoice, fitTools, fitted, renamed, unsaid, coalesced, FILTER_SAYS, unflagged, usageOf, desktopHeld, explained, saidOf, requestIdOf, SAID_MAX, messagesHint, mergeExtraFields, extraTap, extraKept, extraFieldsOn, extraScope, extraConversation, keepExtra, withoutExtraFields, REFUSED_HINT, RESTRICTED_HINT, EXHAUSTED_HINT, REFUSED_DOC, commaPaused, commaPausedOn, opened, freeCredits, creditsOf, priceOf, fresh, ahead, lifeOf, ageOf, merge, renewedTokens, AHEAD_MS, AGED_MS, aheadHeld, SITES, renewing, renewed, SESSION, attend, scopeOf, turnKey, conversationKey, signatureOf, isMessages, withoutUnsigned, withoutSignedThinking, prepared, answeredBefore, nativeOf, modelOf, configModels, freeWindowOf, aiWindowApplies, tokensShort, freeWindowRows, freeWindowLedger, freeWindowRouting, routingRefusalRows, readRoutingRefusals, readLedgerTail, ledgerBack, freeWindowIndex, ledgerHeld, ledgerReads, LEDGER_PRUNE, pinned, pinning, rowTime, rowAccount, ofAccount, windowOffset, windowReset, CN_WINDOWS, CN_FLASH_CAP, CN_ESTIMATE, cnWindows, routedWindowOf, cnEstimateOption, FREE_WINDOW_AI, FREE_WINDOW_SPAN, FREE_WINDOW_GAP, FREE_WINDOW_LEAD, checkinOf, API_MESSAGES: NPM_MESSAGES, API_CHAT: NPM, routingReads, routingParsed, restIdentity, routingLines, ROUTING_LINE_MAX, epochMs, refreshEndOf, refreshable }

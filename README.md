@@ -76,7 +76,11 @@ window (30 days or more), so since 0.2.42 a sign-in used at least once
 a month is never signed out; up to 0.2.41 one used only while its token
 still had more than 10 days left was, every month (plugins#1598). A renewal that
 names no end for its new refresh token takes the token's own, else
-leaves it unknown rather than keeping the old one's. WorkBuddy AI's
+leaves it unknown rather than keeping the old one's. An end written in the
+wrong unit (seconds where ms belong, or a lifetime × 1000) is not taken as
+the end at all: it reads as 1970, so the token's own claims decide, and an
+account whose file says 1970 is renewed rather than read as signed out.
+WorkBuddy AI's
 sign-in ends a year after it was made, renewed or not. If
 the refresh fails, the old token is used while it lasts; an early renewal
 that fails is tried again after a minute, and after twice as long for each
@@ -839,7 +843,7 @@ hold anything but plugins. The tests and their fixtures are in `tests/`.
 src/index.mjs        the plugin: both providers, every hook
 opencode.mjs         the OpenCode 1.x face (package main)
 opencode2.mjs        the OpenCode 2.x face (exports["."])
-tests/               45 *.test.mjs files and testdata/
+tests/               46 *.test.mjs files and testdata/
 docs/                REFUSED.md, UPSTREAM.md
 scripts/             maintenance scripts, not shipped
 registry.json        the entry magpie's Plugins page reads
@@ -850,8 +854,8 @@ HOME=$(mktemp -d) bun test        # usage.test.mjs refuses to run against a real
 ```
 
 On Windows, set both `HOME` and `USERPROFILE` to a temporary directory before
-`bun test`. The suite is the upstream one: 496 tests across 45 files, with
-`fetch` faked and no network; `tests/testdata/` holds its fixtures.
+`bun test`. The suite is upstream's plus one file of this repository's own: 507
+tests across 46 files, with `fetch` faked and no network; `tests/testdata/` holds the fixtures.
 
 The package is laid out as magpie's plugin standard asks: `files` ships only
 what loads, `keywords` make the Plugins search find it, `magpie.name` /
