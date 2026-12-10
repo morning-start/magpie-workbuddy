@@ -14,7 +14,7 @@ WorkBuddy's builds, one provider each.
 This repository is a maintained copy of the community package
 [`@magpie-community/opencode-workbuddy-auth`](https://github.com/magpie-community/plugins/tree/main/packages/workbuddy)
 0.2.58, with only the packaging brought up to magpie's plugin standard: see
-[UPSTREAM.md](UPSTREAM.md) for what differs.
+[docs/UPSTREAM.md](docs/UPSTREAM.md) for what differs.
 
 ## What it signs in to
 
@@ -319,7 +319,7 @@ line, #291); otherwise only a new chat clears it. A refusal that stands after
 the move ends in a hint that names no one client (since 0.1.28): WorkBuddy
 refused words in this client's prompt; use it from Hermes, OpenCode or Pi, or
 add another provider to the group. Since 0.2.3 that hint is preceded by the
-address of [REFUSED.md](REFUSED.md), which says what the check reads, how a
+address of [docs/REFUSED.md](docs/REFUSED.md), which says what the check reads, how a
 line is reworded to pass it, and how to turn such a line off in an agent that
 has a switch for it — so the error carries its own fix, for the person who
 reads it or the agent they paste it to. Neither refusal rests the account.
@@ -828,9 +828,20 @@ sign in on the provider's row.
 ## Develop
 
 No build step, no runtime dependency: the files that ship are the source.
-`index.mjs` is the plugin, `opencode.mjs` is its OpenCode 1.x face and
-`opencode2.mjs` its OpenCode 2.x one. The tests sit at the package root, as
-upstream keeps them, so a diff against upstream stays meaningful.
+`src/index.mjs` is the plugin; `opencode.mjs` and `opencode2.mjs` at the
+package root are its OpenCode 1.x and 2.x faces, and they are what
+`main` / `exports` name, because OpenCode 1.x refuses a package whose exports
+hold anything but plugins. The tests and their fixtures are in `tests/`.
+
+```
+src/index.mjs        the plugin: both providers, every hook
+opencode.mjs         the OpenCode 1.x face (package main)
+opencode2.mjs        the OpenCode 2.x face (exports["."])
+tests/               45 *.test.mjs files and testdata/
+docs/                REFUSED.md, UPSTREAM.md
+scripts/             maintenance scripts, not shipped
+registry.json        the entry magpie's Plugins page reads
+```
 
 ```sh
 HOME=$(mktemp -d) bun test        # usage.test.mjs refuses to run against a real HOME
@@ -838,7 +849,7 @@ HOME=$(mktemp -d) bun test        # usage.test.mjs refuses to run against a real
 
 On Windows, set both `HOME` and `USERPROFILE` to a temporary directory before
 `bun test`. The suite is the upstream one: 496 tests across 45 files, with
-`fetch` faked and no network. `testdata/` holds its fixtures.
+`fetch` faked and no network; `tests/testdata/` holds its fixtures.
 
 The package is laid out as magpie's plugin standard asks: `files` ships only
 what loads, `keywords` make the Plugins search find it, `magpie.name` /
@@ -848,4 +859,4 @@ magpie's Plugins page reads.
 ## License
 
 MIT — see [LICENSE](LICENSE). The plugin's code is the community package's, by
-its authors; see [UPSTREAM.md](UPSTREAM.md).
+its authors; see [docs/UPSTREAM.md](docs/UPSTREAM.md).

@@ -8,11 +8,11 @@
     ".": "./opencode2.mjs"
   },
   "files": [
-    "index.mjs",
     "opencode.mjs",
     "opencode2.mjs",
+    "src",
     "README.md",
-    "REFUSED.md",
+    "docs/REFUSED.md",
     "LICENSE"
   ],
   "keywords": [
