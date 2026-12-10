@@ -6,7 +6,7 @@ WorkBuddy's builds, one provider each.
 
 | | |
 |---|---|
-| Package | `@morning-start/opencode-workbuddy-auth` |
+| Package | `@morning-start/magpie-workbuddy` (npm) · `morning-start/magpie-workbuddy` (GitHub) |
 | Providers | `workbuddy`, `workbuddy-ai` |
 | Runtime | magpie's Bun plugin host; the same files are an OpenCode 1.x and 2.x plugin |
 | Hooks | `config`, `auth` (`methods`, `loader`, `usage`, `refresh`, `checkin`), `provider.models`, `chat.headers` |
@@ -228,7 +228,9 @@ A conversation then goes on after magpie restarts or updates in the bytes
 its prompt cache holds, instead of being sent as written once more. The
 file is `opencode-workbuddy-auth/state.json` under `$XDG_DATA_HOME`
 (`~/.local/share`; `%LOCALAPPDATA%` on Windows), the user's alone (0600),
-written whole through a rename; one that can't be read is started over.
+written whole through a rename; one that can't be read is started over. The
+directory keeps the name upstream gave it, so a sign-in made before this
+package was renamed is not orphaned.
 `OPENCODE_WORKBUDDY_STATE` names another file.
 
 Each chat carries WorkBuddy's headers:
@@ -820,7 +822,7 @@ magpie providers                          # the provider, its models, the signed
 magpie statusline workbuddy               # each account's windows, one line
 ```
 
-From npm: `magpie plugin add @morning-start/opencode-workbuddy-auth`, or
+From npm: `magpie plugin add @morning-start/magpie-workbuddy`, or
 `magpie plugin add github:morning-start/magpie-workbuddy` without npm. In the
 app: **Plugins → Add a plugin**, give it the folder or the package name, then
 sign in on the provider's row.

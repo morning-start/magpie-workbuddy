@@ -1,5 +1,5 @@
 {
-  "name": "@morning-start/opencode-workbuddy-auth",
+  "name": "@morning-start/magpie-workbuddy",
   "version": "0.2.58",
   "description": "OpenCode provider plugins for WorkBuddy's plans: WorkBuddy (CodeBuddy, copilot.tencent.com) and WorkBuddy AI (www.workbuddy.ai)",
   "type": "module",

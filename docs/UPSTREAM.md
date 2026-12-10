@@ -30,8 +30,9 @@
 //   `../index.mjs` paths above.
 //
 // what this repository changed, and why
-//   package.json   name -> @morning-start/opencode-workbuddy-auth (published
-//                  from here, not under the community scope); repository ->
+//   package.json   name -> @morning-start/magpie-workbuddy (published from
+//                  here, not under the community scope; the data directory
+//                  keeps its upstream name, see README); repository ->
 //                  this repository, which npm provenance and the publish
 //                  workflow both check; keywords gained "magpie" and
 //                  "magpie-plugin" (with "opencode" and "auth"/"provider",

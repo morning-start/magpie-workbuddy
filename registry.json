@@ -2,7 +2,7 @@
   "version": 1,
   "plugins": [
     {
-      "package": "@morning-start/opencode-workbuddy-auth",
+      "package": "@morning-start/magpie-workbuddy",
       "name": "WorkBuddy",
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMWY2ZmViIi8+PHBhdGggZD0iTTM0IDQ0IEw0NiA5MCBMNjQgNTggTDgyIDkwIEw5NCA0NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=",
       "providers": ["workbuddy", "workbuddy-ai"],
