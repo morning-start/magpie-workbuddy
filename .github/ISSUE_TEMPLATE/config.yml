@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The community package this one is maintained from
+    url: https://github.com/magpie-community/plugins/tree/main/packages/workbuddy
+    about: A bug that also happens on @magpie-community/opencode-workbuddy-auth 0.2.58 is worth fixing upstream, where every magpie user gets it.
+  - name: magpie itself
+    url: https://github.com/yetone/magpie/issues
+    about: Plugin host, routing, usage or gateway problems that are not this plugin's sign-in.
