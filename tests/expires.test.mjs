@@ -3,9 +3,9 @@
 // A stored end of 5183999000 is 60 days × 1000: read as a ms epoch it is
 // 1970-03-01, so refreshable() said the token had ended, fresh() stopped
 // renewing it, and the 401 retry path said "its refresh token has ended" as
-// well — the account was dead until the file was repaired by hand (the fix
-// script in scripts/). The same read hits a file that writes seconds where ms
-// belong. The token's own JWT says when it ends; that is what decides now.
+// well — the account was dead until the file was repaired by hand. The same
+// read hits a file that writes seconds where ms belong. The token's own JWT
+// says when it ends; that is what decides now.
 import { expect, test } from "bun:test"
 import { _internal } from "../src/index.mjs"
 
@@ -23,7 +23,7 @@ test("an absolute in seconds is read as seconds, a ms epoch as it is", () => {
 })
 
 test("a duration × 1000 is no epoch at all", () => {
-  // 5183999 seconds (60 days) × 1000, the value the fix script repaired
+  // 5183999 seconds (60 days) × 1000, the value an older importer wrote
   expect(_internal.epochMs(5183999000, now)).toBe(0)
   expect(_internal.epochMs(0, now)).toBe(0)
   expect(_internal.epochMs("", now)).toBe(0)

@@ -31,8 +31,8 @@ const KEEP_RENEWED_MS = 60 * 1000 // how long a refresh's result answers for the
 // can be nothing but seconds (2001-09-09), and no token of WorkBuddy's ends
 // beyond EPOCH_SLACK from now. A sign-in file, a tool or an older importer
 // that writes a duration × 1000, or seconds where ms belong, lands outside
-// both, and is refused rather than stored as 1970-03-01 (the value the fix
-// script in scripts/ repaired).
+// both, and is refused rather than stored as 1970-03-01 (what an older
+// importer wrote for a 60-day lifetime, and what signed its account out).
 const EPOCH_FLOOR = 1e12
 const EPOCH_SLACK = 20 * 365 * 86400 * 1000
 // the waits, one after another, for a save another process of magpie's may

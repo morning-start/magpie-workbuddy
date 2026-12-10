@@ -845,7 +845,6 @@ opencode.mjs         the OpenCode 1.x face (package main)
 opencode2.mjs        the OpenCode 2.x face (exports["."])
 tests/               46 *.test.mjs files and testdata/
 docs/                REFUSED.md, UPSTREAM.md
-scripts/             maintenance scripts, not shipped
 registry.json        the entry magpie's Plugins page reads
 ```
 
