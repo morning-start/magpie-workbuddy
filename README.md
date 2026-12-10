@@ -860,6 +860,14 @@ On Windows, set both `HOME` and `USERPROFILE` to a temporary directory before
 `bun test`. The suite is upstream's plus one file of this repository's own: 507
 tests across 46 files, with `fetch` faked and no network; `tests/testdata/` holds the fixtures.
 
+Before committing, turn on the hook that keeps a credential out of this public
+repository (it is per clone; `.githooks/pre-commit` scans what the commit adds
+for keys, tokens, sign-in files and this machine's paths):
+
+```sh
+git config core.hooksPath .githooks
+```
+
 The package is laid out as magpie's plugin standard asks: `files` ships only
 what loads, `keywords` make the Plugins search find it, `magpie.name` /
 `magpie.summary` describe the card, and `registry.json` carries the entry

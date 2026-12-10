@@ -16,7 +16,18 @@ pack.json
 .env.*
 !.env.example
 plugin-auth.json
+*.auth.json
+auth.json
 secrets/
+credentials*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+# what a repair script or a manual test leaves behind
+.auth-test/
 
 # logs & temp
 *.log
