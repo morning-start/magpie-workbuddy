@@ -37,6 +37,10 @@ Everything in `src/index.mjs`, `opencode.mjs`, `opencode2.mjs`,
 workflows, `upstream.json`, `scripts/upstream.mjs`) is ours, and so is the one
 patch to the plugin's code: the expiry units, below.
 
+This package's own version line starts at **0.3.0**: upstream's 0.2.x numbers
+are upstream's, and this package has its own patch on top of 0.2.58, so the two
+must not be read as the same thing.
+
 ## What we changed in the code itself
 
 One patch, in `src/index.mjs`, with its own tests in `tests/expires.test.mjs`:
