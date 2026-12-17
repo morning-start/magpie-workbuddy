@@ -635,13 +635,17 @@ function cliAgent(site) {
 
 // deviceHeaders is the device token WorkBuddy's desktop app puts on each
 // request to its API, X-Device-Token: one Tencent's native Turing SDK mints
-// from the machine, bound to the app's channel (400111 on WorkBuddy AI),
-// fresh every five minutes. The plugin has no such SDK of its own, so a token
-// is taken from WORKBUDDY_DEVICE_TOKEN, where a client that runs the app's
-// SDK puts a fresh one; with none the header is left off, and the requests go
-// as they did before 0.3.1. The app's X-Device-Id-List (its QIMEI device id)
-// is not sent: the QIMEI SDK's key lives in the app's remote product config,
-// not in the installer, so the plugin cannot mint one (see README).
+// from the machine, fresh every five minutes, bound to the channel the app's
+// product config names (config.turingSdk.channelId of /v3/config; 400111 was
+// WorkBuddy AI's while that config still served one). The plugin has no such
+// SDK of its own, so a token is taken from WORKBUDDY_DEVICE_TOKEN, where a
+// client that runs the app's SDK puts a fresh one; with none the header is
+// left off, and the requests go as they did before 0.3.1. The app's
+// X-Device-Id-List (its QIMEI device id) is not sent: its key is
+// config.qimei36AppKey[platform] of that same remote config — the QIMEI SDK
+// does ship in the installer, but with no key the app skips minting too, as
+// both tenants' configs did on 2026-12-17 (see README and
+// scripts/device-probe.mjs).
 function deviceHeaders() {
   const token = String(process.env.WORKBUDDY_DEVICE_TOKEN ?? "").trim()
   return token && /^[\x20-\x7E]+$/.test(token) ? { "X-Device-Token": token } : {}
