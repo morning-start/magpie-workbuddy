@@ -286,9 +286,19 @@ Each chat carries WorkBuddy's headers:
   SDK it sends through (openai 6.25.0 on Electron 37's Node v22.21.1, a
   1200s timeout, no retries).
 
-Not sent: `X-Device-Token`, which the desktop app gets from Tencent's
-native device SDK before each prompt, and a `traceparent`, which the CLI
-adds only while its server-side tracing is on.
+`X-Device-Token` is sent only when one is given: since 0.3.1 a token in
+`WORKBUDDY_DEVICE_TOKEN` goes on the account API's requests (the meter's,
+the config read's, the plugin API's and `/v2/report`), as the desktop app
+sends the one
+Tencent's native Turing SDK mints for it — bound to the app's channel
+(400111 on WorkBuddy AI), fresh every five minutes. A client that runs
+that SDK (the app's `native/turing-sdk`) can keep one there; with none, no
+header goes, as before 0.3.1. `X-Device-Id-List`, whose `qimei36` is
+Tencent's QIMEI device id, is not sent at all: the QIMEI SDK's key is in the
+app's remote product config, not in the installer, so a fresh one cannot be
+minted here; the app puts it on `/v2/auth/state` and in its reports. Not
+sent either: a `traceparent`, which the CLI adds only while its
+server-side tracing is on.
 
 A WorkBuddy AI chat also carries, in its body, the `extra_vars` its own
 client sends (#691): `initiator: "user"` and `growthEvent`, a JSON string
@@ -880,7 +890,7 @@ npm run check       # what CI checks: the tarball ships only what loads, registr
 npm run check:release -- --tag=v0.3.1   # plus the repository and tag, before it is pushed
 ```
 
-The suite is upstream's plus one file of this repository's own: 508 tests across
+The suite is upstream's plus one file of this repository's own: 511 tests across
 46 files, with `fetch` faked and no network; `tests/testdata/` holds the fixtures.
 `tests/usage.test.mjs` refuses to run against a real home, and Bun reads `HOME`
 once at start, so the isolation has to be in the environment of the process that

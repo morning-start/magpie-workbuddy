@@ -177,6 +177,27 @@ test("WorkBuddy AI's day already in is done without a claim", async () => {
   expect(calls).toHaveLength(1)
 })
 
+test("a device token in the environment goes on the meter's requests", async () => {
+  // the desktop app puts Tencent's Turing SDK token on its API requests; a
+  // client that mints one (see scripts/client-sim.mjs) hands it over here
+  process.env.WORKBUDDY_DEVICE_TOKEN = "v3:test-token"
+  try {
+    const calls = serve({ "/v2/billing/meter/checkin-activity-status": () => ok({ active: true, today_checked_in: true, today_credit: 5 }) })
+    const auth = { type: "oauth", access: "at", refresh: "r", expires: later(), uid: "u", domain: "" }
+    expect(await checkinOf(WorkBuddyAuthPlugin, auth)).toEqual({ outcome: "done", credit: 5 })
+    expect(calls[0].headers.get("x-device-token")).toBe("v3:test-token")
+  } finally {
+    delete process.env.WORKBUDDY_DEVICE_TOKEN
+  }
+})
+
+test("no device token given, no header", async () => {
+  const calls = serve({ "/v2/billing/meter/checkin-activity-status": () => ok({ active: true, today_checked_in: true, today_credit: 5 }) })
+  const auth = { type: "oauth", access: "at", refresh: "r", expires: later(), uid: "u", domain: "" }
+  await checkinOf(WorkBuddyAuthPlugin, auth)
+  expect(calls[0].headers.get("x-device-token")).toBeNull()
+})
+
 test("an API key account is ineligible, and nothing is asked", async () => {
   // a key reads no credits, so a failed answer would only be asked again
   // every 30 minutes all day

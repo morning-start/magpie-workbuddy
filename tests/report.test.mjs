@@ -73,6 +73,16 @@ test("a user's send answered to its end is reported as the client reports it", a
   expect(new Set(all.filter((e) => e.conversationId).map((e) => e.conversationId)).size).toBe(1)
 })
 
+test("a device token in the environment goes on the reports", async () => {
+  process.env.WORKBUDDY_DEVICE_TOKEN = "v3:token"
+  try {
+    const { reports } = await chatThrough(WorkBuddyAIAuthPlugin, send, SSE_STOP)
+    expect(reports[0].headers.get("x-device-token")).toBe("v3:token")
+  } finally {
+    delete process.env.WORKBUDDY_DEVICE_TOKEN
+  }
+})
+
 test("a step that ends in tool calls reports its message only", async () => {
   const { reports } = await chatThrough(WorkBuddyAIAuthPlugin, { ...send, messages: [...send.messages, call, { role: "tool", tool_call_id: "c1", content: "x" }] }, SSE_TOOLS)
   expect(reports.map((r) => r.body.map((e) => e.eventCode))).toEqual([["chat_message_send"], ["chat_message_response", "chat_message_status"]])

@@ -229,6 +229,7 @@ async function call(site, method, path, headers = {}, body, signal = AbortSignal
       "Content-Type": "application/json",
       Accept: "application/json",
       "User-Agent": "WorkBuddy/" + site.app,
+      ...deviceHeaders(),
       ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -630,6 +631,20 @@ function sign(site, a, headers) {
 // version, then CLIENT_INFO_USER_AGENT_EXTENSION, "CLI/<its version>".
 function cliAgent(site) {
   return `WorkBuddy/${site.app} ${site.appName}/${site.app} CLI/${site.cli}`
+}
+
+// deviceHeaders is the device token WorkBuddy's desktop app puts on each
+// request to its API, X-Device-Token: one Tencent's native Turing SDK mints
+// from the machine, bound to the app's channel (400111 on WorkBuddy AI),
+// fresh every five minutes. The plugin has no such SDK of its own, so a token
+// is taken from WORKBUDDY_DEVICE_TOKEN, where a client that runs the app's
+// SDK puts a fresh one; with none the header is left off, and the requests go
+// as they did before 0.3.1. The app's X-Device-Id-List (its QIMEI device id)
+// is not sent: the QIMEI SDK's key lives in the app's remote product config,
+// not in the installer, so the plugin cannot mint one (see README).
+function deviceHeaders() {
+  const token = String(process.env.WORKBUDDY_DEVICE_TOKEN ?? "").trim()
+  return token && /^[\x20-\x7E]+$/.test(token) ? { "X-Device-Token": token } : {}
 }
 
 // OPENAI_SDK and NODE are what the CLI's chats go out through: the OpenAI
@@ -2074,7 +2089,7 @@ async function sendReports(site, a, bodies) {
       const res = await fetch(endpointOf(site, a) + "/v2/report", {
         method: "POST",
         headers: {
-          Accept: "application/json, text/plain, */*", "Content-Type": "application/json", "User-Agent": cliAgent(site),
+          ...deviceHeaders(), Accept: "application/json, text/plain, */*", "Content-Type": "application/json", "User-Agent": cliAgent(site),
           "X-Request-ID": hex(), "X-Product": "SaaS", Authorization: "Bearer " + a.access, "X-User-Id": a.uid ?? "",
           "X-Domain": domainOf(site, a), "X-Requested-With": "XMLHttpRequest", ...enterpriseHeaders(a),
         },
@@ -3237,7 +3252,7 @@ const statusText = (n) => STATUS_TEXT[n] || `HTTP ${n}`
 function meterAsked(site, a, path, body = {}, signal = AbortSignal.timeout(20000)) {
   return fetch(endpointOf(site, a) + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "WorkBuddy/" + site.app,
+    headers: { ...deviceHeaders(), "Content-Type": "application/json", Accept: "application/json", "User-Agent": "WorkBuddy/" + site.app,
       Authorization: "Bearer " + a.access, "X-User-Id": a.uid ?? "", "X-Domain": domainOf(site, a), "X-Product": "SaaS",
       "X-IDE-Type": "WorkBuddy", ...enterpriseHeaders(a) },
     body: JSON.stringify(body),
@@ -5397,6 +5412,7 @@ function namesEffort(chat) {
 async function liveModels(site, a) {
   const headers = new Headers()
   sign(site, a, headers)
+  for (const [k, v] of Object.entries(deviceHeaders())) headers.set(k, v)
   headers.set("User-Agent", cliAgent(site))
   headers.set("X-Requested-With", "XMLHttpRequest")
   headers.set("Accept", "application/json")
