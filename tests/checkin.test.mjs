@@ -154,10 +154,27 @@ test("an unclassified failure leaves the hook as a throw, not a failed answer", 
   expect(checkinOf(WorkBuddyAuthPlugin, auth)).rejects.toThrow("ECONNRESET")
 })
 
-test("WorkBuddy AI's plugin has no check-in", async () => {
-  // the meter is China's; the AI build has no claim endpoint (#47)
-  const hooks = await WorkBuddyAIAuthPlugin({ client: {} })
-  expect(hooks.auth.checkin).toBeUndefined()
+test("WorkBuddy AI checks in through the same meter", async () => {
+  // #47 said the AI build had no claim endpoint; on 2026-12-17 (5.12.5) it
+  // answered the status and the claim as China's does, 25 credits a day
+  const calls = serve({
+    "/v2/billing/meter/checkin-activity-status": () => ok({ active: true, today_checked_in: false, daily_credit: 25 }),
+    "/v2/billing/meter/daily-checkin": () => ok({ credit: 25, daily_credit: 25, streak_days: 1 }),
+  })
+  const auth = { type: "oauth", access: "at", refresh: "r", expires: later(), uid: "u", domain: "" }
+  expect(await checkinOf(WorkBuddyAIAuthPlugin, auth)).toEqual({ outcome: "claimed", credit: 25, streak: 1 })
+  expect(calls.map((c) => c.url.origin + c.url.pathname)).toEqual([
+    "https://www.workbuddy.ai/v2/billing/meter/checkin-activity-status",
+    "https://www.workbuddy.ai/v2/billing/meter/daily-checkin",
+  ])
+  expect(calls[0].headers.get("user-agent")).toBe("WorkBuddy/5.9.3")
+})
+
+test("WorkBuddy AI's day already in is done without a claim", async () => {
+  const calls = serve({ "/v2/billing/meter/checkin-activity-status": () => ok({ active: true, today_checked_in: true, today_credit: 25 }) })
+  const auth = { type: "oauth", access: "at", refresh: "r", expires: later(), uid: "u", domain: "" }
+  expect(await checkinOf(WorkBuddyAIAuthPlugin, auth)).toEqual({ outcome: "done", credit: 25 })
+  expect(calls).toHaveLength(1)
 })
 
 test("an API key account is ineligible, and nothing is asked", async () => {

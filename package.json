@@ -1,6 +1,6 @@
 {
   "name": "@morning-start/magpie-workbuddy",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "OpenCode provider plugins for WorkBuddy's plans: WorkBuddy (CodeBuddy, copilot.tencent.com) and WorkBuddy AI (www.workbuddy.ai)",
   "type": "module",
   "main": "./opencode.mjs",
@@ -31,7 +31,10 @@
     "url": "git+https://github.com/morning-start/magpie-workbuddy.git"
   },
   "scripts": {
-    "test": "bun test"
+    "test": "node scripts/test.mjs",
+    "test:watch": "node scripts/test.mjs --watch",
+    "check": "node scripts/check.mjs",
+    "check:release": "node scripts/check.mjs --release"
   },
   "magpie": {
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMWY2ZmViIi8+PHBhdGggZD0iTTM0IDQ0IEw0NiA5MCBMNjQgNTggTDgyIDkwIEw5NCA0NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=",

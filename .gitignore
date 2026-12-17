@@ -11,6 +11,14 @@ dist/
 .magpie-pack/
 pack.json
 
+# local binaries: a client's own module kept for reading, or a build artefact.
+# Nothing this repository ships is a binary, and one is too big for a commit.
+*.dll
+*.exe
+*.node
+*.so
+*.dylib
+
 # local secrets — never commit a real API key
 .env
 .env.*

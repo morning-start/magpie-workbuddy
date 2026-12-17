@@ -3458,11 +3458,12 @@ async function meter(site, a, path, body = {}) {
   return env.data ?? null
 }
 
-// checkinOf claims the account's daily credits. China has the /v2 meter;
-// after the activity status names an active, unchecked day. Transient
-// upstream failures are asked again twice (the bounded retry quota-hub
-// observed on the billing endpoint; callers may shorten the waits for a
-// test).
+// checkinOf claims the account's daily credits. Both builds have the same
+// /v2 meter, and the claim comes after the activity status names an active,
+// unchecked day (measured on www.workbuddy.ai on 2026-12-17: 25 credits a
+// day, milestones at 3, 7 and 14 cumulative days). Transient upstream
+// failures are asked again twice (the bounded retry quota-hub observed on
+// the billing endpoint; callers may shorten the waits for a test).
 async function checkinOf(site, a, { waits = [0, 0] } = {}) {
   let status
   try {
@@ -6141,23 +6142,24 @@ function makePlugin(site) {
       refresh: (auth) => refreshed(site, auth),
       // the account's daily check-in: magpie can run it once a day per
       // account, when its WorkBuddy check-in switch is on; the button in
-      // Settings asks right away. China's meter only: the AI build has no
-      // check-in (#47), so the hook stays off its plugin. Errors leave as
+      // Settings asks right away. Both builds serve the same /v2 meter: the AI
+      // build's claim endpoint was read on 2026-12-17 (5.12.5), and a day
+      // claimed through it credits the account as China's does, so the hook
+      // is on both plugins (before 0.3.1 it was off the AI build's, on #47's
+      // word that the AI build had no claim endpoint). Errors leave as
       // throws, not as failed answers: host.js answers a throwing hook to
       // magpie as an error, whose wbCheckinFailed keeps the offline words
       // and magpie's 1-minute backoff, where a returned failed waits the
       // full 30 minutes (magpie-community/plugins#149). checkinOf returns
       // an outcome only for answers it read and classified.
-      ...(site.ai ? {} : {
-        async checkin(getAuth) {
-          const auth = await getAuth()
-          // an API key reads no credits (see usage), so it has no day to claim
-          if (auth?.type === "api") return { outcome: "ineligible", message: "check-in needs a signed-in account, not an API key" }
-          if (auth?.type !== "oauth" || !(auth.access || auth.source)) return { outcome: "failed", message: "not signed in" }
-          const a = await current(site, client, auth)
-          return await checkinOf(site, a, { waits: [2000, 4000] })
-        },
-      }),
+      async checkin(getAuth) {
+        const auth = await getAuth()
+        // an API key reads no credits (see usage), so it has no day to claim
+        if (auth?.type === "api") return { outcome: "ineligible", message: "check-in needs a signed-in account, not an API key" }
+        if (auth?.type !== "oauth" || !(auth.access || auth.source)) return { outcome: "failed", message: "not signed in" }
+        const a = await current(site, client, auth)
+        return await checkinOf(site, a, { waits: [2000, 4000] })
+      },
       options: [
         {
           key: FREE_ONLY,

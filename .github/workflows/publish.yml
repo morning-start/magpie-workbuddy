@@ -40,35 +40,13 @@ jobs:
       # Trusted publishing needs an npm that speaks OIDC (11.5.1 and later).
       - name: Use the npm that can publish with provenance
         run: npm install -g npm@latest
-      - name: The manifest names this repository
-        run: |
-          url="$(node -p "(() => { const p = JSON.parse(require('fs').readFileSync('package.json', 'utf8')); return (p.repository && p.repository.url) || p.repository || '' })()")"
-          url="${url#git+}"
-          url="${url%.git}"
-          want="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
-          want="${want%.git}"
-          if [ "${url,,}" != "${want,,}" ]; then
-            echo "package.json repository is ${url:-<missing>}; expected ${want}" >&2
-            echo "set repository.url to this repository before publishing: npm provenance records where the package came from" >&2
-            exit 1
-          fi
-      - name: The tag and the manifest agree
-        run: |
-          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
-          tag="${GITHUB_REF_NAME#v}"
-          if [ "$version" != "$tag" ]; then
-            echo "tag $GITHUB_REF_NAME does not match package.json $version" >&2
-            echo "bump the version, commit it, and tag that commit" >&2
-            exit 1
-          fi
-          echo "publishing $version"
-      # usage.test.mjs refuses to run against a real home, and Bun reads HOME
-      # once at start: the suite runs under a throwaway one, as upstream does.
+      # scripts/check.mjs --release is the run ci.yml makes, plus the two
+      # checks a tag adds: the manifest names this repository (npm provenance
+      # records where the package came from) and the tag is the version in it.
+      - name: The manifest and the tag agree
+        run: node scripts/check.mjs --release
       - name: Test
-        run: |
-          export HOME="$(mktemp -d)"
-          export USERPROFILE="$HOME"
-          bun test
+        run: node scripts/test.mjs
       # Without a token, a package that is not on npm yet has no trusted publisher to
       # use, so the first version has to be published by hand (see the header).
       # With a token the package can be created right here, so the check is skipped.
