@@ -1,0 +1,33 @@
+name: debug-oidc
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Print npm and OIDC environment
+        run: |
+          node -v
+          npm -v
+          echo "token-url-set=$([ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ] && echo yes || echo no)"
+          echo "token-set=$([ -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ] && echo yes || echo no)"
+          echo "registry=$(npm config get registry)"
+      - name: Install latest npm
+        run: npm install -g npm@latest
+      - name: Print npm after install
+        run: npm -v
+      - name: Try an OIDC token exchange
+        run: |
+          if [ -z "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then echo 'no oidc url'; exit 0; fi
+          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=npm:registry.npmjs.org" | head -c 60
+          echo
+          echo "oidc exchange attempted"
